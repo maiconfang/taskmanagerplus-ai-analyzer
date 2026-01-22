@@ -3,7 +3,11 @@ node_modules/
 
 # Build output
 dist/
-out/
+
+# Runtime outputs (ignored by default)
+out/*
+!out/examples/
+!out/examples/**/*
 
 # Logs
 npm-debug.log*

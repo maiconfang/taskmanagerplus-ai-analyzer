@@ -79,7 +79,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     } catch (err: any) {
       console.error("[OpenAI] Error:", err?.message || String(err));
       // Preserve existing behavior: return empty JSON so callers can fallback deterministically.
-      return "{}";
+      throw err;
     }
   }
 }

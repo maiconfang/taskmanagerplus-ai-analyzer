@@ -337,3 +337,62 @@ node dist/main.js "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\r
 - `feat(ai): enable preventive insights when all tests pass`
 
 > 💡 The analyzer now transforms raw test data into **intelligent and cost-tracked insights**, even when all tests succeed — bridging the gap between QA reporting and AI-driven quality intelligence.
+
+---
+
+## 📸 Grounded Analysis Snapshots (Portfolio Proof)
+
+This project automatically saves **curated snapshots of real analysis runs** under:
+
+```
+out/examples/
+```
+
+Each snapshot contains:
+- `summary.md` – Human-readable summary extracted from the Playwright report
+- `summary.json` – Normalized structured summary
+- `ai-analysis.json` – Grounded root causes, actions, and priorities (**Mode B+++**)
+
+These snapshots are **versioned on purpose** to serve as real, reproducible examples of how the analyzer behaves in practice.
+
+### Why this matters
+
+Most AI-based analyzers tend to hallucinate causes and actions.  
+This project is designed to **ground every conclusion in real Playwright evidence**, enforcing:
+
+- No backend/API assumptions without proof
+- UI-specific heuristics (e.g., *locator not found* ≠ *timeout*)
+- Priority override based on actual error messages
+- **Hard grounding**: no evidence → no claim
+
+This makes the analyzer suitable for **real-world QA workflows**, not just demos.
+
+---
+
+## 🤖 Analysis Modes
+
+| Mode | Description |
+|------|------------|
+| **Mode B** | Deterministic analysis only |
+| **Mode B++** | AI-assisted analysis with grounding |
+| **Mode B+++** | Hard-grounded AI with UI heuristics, priority overrides, and hallucination blocking |
+
+---
+
+### Example Snapshot
+
+Check the folder:
+
+```
+out/examples/2026-01-21_login-ui-locator-not-found/
+```
+
+This run demonstrates:
+- A real Playwright failure
+- A grounded root cause (UI locator not found)
+- Correct prioritization (page state & stable locators > timeout)
+- Zero hallucinations
+
+---
+
+> 💡 These snapshots are intentionally versioned to show **real project evolution** and serve as portfolio proof of grounded AI reasoning.

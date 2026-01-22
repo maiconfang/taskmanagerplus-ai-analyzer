@@ -17,7 +17,9 @@
     "analyze:real": "node dist/main.js \"C:\\\\Desenvolvimento\\\\workspace\\\\taskmanagerplus-tests\\\\ui-tests\\\\reports\\\\ui\\\\playwright-report.json\"",
     "analyze:real:free": "cross-env AI_PROVIDER=off AI_ENABLED=false AI_BUDGET_CENTS=0 npm run analyze:real",
     "analyze:real:mock": "cross-env AI_PROVIDER=mock AI_ENABLED=true AI_BUDGET_CENTS=0 npm run analyze:real",
-    "analyze:real:openai": "cross-env AI_PROVIDER=openai AI_ENABLED=true AI_BUDGET_CENTS=500 npm run analyze:real"
+    "analyze:real:openai": "cross-env AI_PROVIDER=openai AI_ENABLED=true AI_BUDGET_CENTS=500 npm run analyze:real",
+    "snapshot:out": "node scripts/snapshotOut.mjs",
+    "analyze:real:snapshot": "npm run analyze:real && npm run snapshot:out"
   },
   "devDependencies": {
     "@types/node": "^22.18.10",

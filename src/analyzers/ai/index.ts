@@ -12,7 +12,7 @@ export function createAIAnalyzer(opts?: Partial<AIAnalyzerOptions>): AIAnalyzer 
     if (providerName === "openai") {
         provider = new OpenAIProvider(
             process.env.OPENAI_API_KEY ?? "",
-            process.env.OPENAI_MODEL ?? "gpt-4o-mini"
+            process.env.AI_MODEL ?? process.env.OPENAI_MODEL ?? "gpt-4o-mini"
         );
     } else {
         provider = new NullProvider();

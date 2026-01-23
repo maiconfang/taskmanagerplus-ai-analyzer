@@ -129,6 +129,26 @@ export OPENAI_API_KEY="YOUR_OPENAI_API_KEY_HERE"
 
 ---
 
+## 📸 Generate a Snapshot (Portfolio Proof)
+
+After running an analysis, you can generate a **versioned snapshot** for portfolio and documentation purposes:
+
+```bash
+npm run analyze:real:snapshot "<path>/playwright-report.json"
+```
+
+This command will:
+- Create a timestamped folder under `out/examples/`
+- Copy:
+  - `summary.md`
+  - `summary.json`
+  - `ai-analysis.json`
+
+Snapshots are committed to Git as **proof of real execution**.  
+Runtime outputs under `out/` are intentionally ignored.
+
+---
+
 ## Evidence-First Output (Example)
 ```json
 {

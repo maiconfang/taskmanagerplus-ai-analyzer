@@ -4,6 +4,11 @@
 
 > Turn large Playwright JSON reports into **clear summaries, grounded root causes, and prioritized actions** — without hallucinations.
 
+> **Anti‑hallucination guarantee**  
+> This analyzer **never invents root causes**.  
+> If evidence does not exist in the Playwright report, the result is **`INSUFFICIENT_DATA`**.
+
+
 ---
 
 ## TL;DR (for busy readers)
@@ -129,23 +134,39 @@ export OPENAI_API_KEY="YOUR_OPENAI_API_KEY_HERE"
 
 ---
 
+
 ## 📸 Generate a Snapshot (Portfolio Proof)
 
-After running an analysis, you can generate a **versioned snapshot** for portfolio and documentation purposes:
+After running an analysis, you can generate a **versioned snapshot** for portfolio and documentation purposes.
+
+### Default (recommended for daily use)
+In this project, the Playwright report path is **already configured** in the `package.json`.
+This means you can simply run:
 
 ```bash
-npm run analyze:real:snapshot "<path>/playwright-report.json"
+npm run analyze:real:snapshot
 ```
 
-This command will:
+This will:
+- Analyze the predefined Playwright JSON report
 - Create a timestamped folder under `out/examples/`
 - Copy:
   - `summary.md`
   - `summary.json`
   - `ai-analysis.json`
 
-Snapshots are committed to Git as **proof of real execution**.  
-Runtime outputs under `out/` are intentionally ignored.
+### Custom report path (optional)
+If you want to analyze a **different Playwright report** or use this analyzer as a **generic tool**, you can run:
+
+```bash
+npm run analyze:real:snapshot "<path>/playwright-report.json"
+```
+
+### Notes
+- Snapshots are committed to Git as **proof of real execution**
+- Runtime outputs under `out/` are intentionally ignored
+- Snapshots are always generated **from the current analysis output**
+- The analyzer never edits snapshots manually
 
 ---
 

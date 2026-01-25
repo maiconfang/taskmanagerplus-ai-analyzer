@@ -1,5 +1,5 @@
 import { promises as fs } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readPlaywrightReport } from "./readers/playwrightReader.js";
@@ -42,11 +42,72 @@ function toNormalizedReportFromSummary(summary: any): NormalizedReport {
   };
 }
 
+export interface TestArtifacts {
+  folder: string;
+  traceZip?: string;
+  errorContext?: string;
+  screenshot?: string;
+  video?: string;
+}
+
+async function collectArtifacts(testResultsDir: string): Promise<TestArtifacts[]> {
+  try {
+    const stat = await fs.stat(testResultsDir);
+    if (!stat.isDirectory()) {
+      console.warn(`[Artifacts] testResultsDir is not a directory: ${testResultsDir}`);
+      return [];
+    }
+  } catch {
+    console.warn(`[Artifacts] testResultsDir not found: ${testResultsDir}`);
+    return [];
+  }
+
+  const entries = await fs.readdir(testResultsDir, { withFileTypes: true });
+  const results: TestArtifacts[] = [];
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+
+    const folderPath = join(testResultsDir, entry.name);
+    const files = await fs.readdir(folderPath);
+
+    const artifacts: TestArtifacts = { folder: entry.name };
+
+    for (const file of files) {
+      const full = join(folderPath, file);
+
+      if (file === "trace.zip") artifacts.traceZip = full;
+      if (file === "error-context.md") artifacts.errorContext = full;
+
+      if (file.startsWith("test-failed") && file.endsWith(".png")) {
+        // keep the first screenshot found
+        artifacts.screenshot ??= full;
+      }
+
+      if (file.endsWith(".webm")) artifacts.video = full;
+    }
+
+    results.push(artifacts);
+  }
+
+  console.log(`[Artifacts] Collected ${results.length} test folders from: ${testResultsDir}`);
+  return results;
+}
+
 async function main() {
   const inputPath = process.argv[2];
   if (!inputPath) {
-    console.error("Usage: npm run dev -- <path-to-report.json>");
+    console.error("Usage: npm run dev -- <path-to-report.json> [--testResultsDir <path>]");
     process.exit(1);
+  }
+
+  // Optional: collect Playwright artifacts (trace.zip, screenshots, error-context.md) from test-results
+  let testResultsDir: string | undefined;
+  for (let i = 3; i < process.argv.length; i++) {
+    if (process.argv[i] === "--testResultsDir") {
+      testResultsDir = process.argv[i + 1];
+      break;
+    }
   }
 
   // 1) Read raw report
@@ -64,10 +125,26 @@ async function main() {
   await fs.writeFile(resolve(outDir, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   await fs.writeFile(resolve(outDir, "summary.md"), md, "utf-8");
 
+  if (testResultsDir) {
+    console.log(`[Main] testResultsDir provided: ${testResultsDir}`);
+  } else {
+    console.log("[Main] No --testResultsDir provided. Trace/screenshot evidence will be skipped.");
+  }
+
   // 5) Run AI Analyzer (Item 2). Never break Item 1 outputs.
   try {
     const ai = createAIAnalyzer(); // provider comes from env (AI_PROVIDER)
     const normalizedForAI = toNormalizedReportFromSummary(summary);
+
+    if (testResultsDir) {
+      const artifacts = await collectArtifacts(testResultsDir);
+      // Attach artifacts as extra grounded evidence for Modo B++++ (keeps compatibility with NormalizedReport)
+      (normalizedForAI as any).artifacts = {
+        testResultsDir,
+        folders: artifacts,
+      };
+    }
+
     const aiResult = await ai.analyze(normalizedForAI);
 
     await fs.writeFile(

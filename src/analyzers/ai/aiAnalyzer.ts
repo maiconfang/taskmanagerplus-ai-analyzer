@@ -1,8 +1,86 @@
 // All comments in English as requested
 
+import fs from 'fs';
 import { rootCausePrompt } from "./prompts/rootCausePrompt.js";
 import type { AIAnalyzer, LLMProvider } from "./ai.types.js";
 import type { NormalizedReport } from "../../types/analyzer.js";
+// -----------------------------
+// B++++ Helpers (Artifacts)
+// -----------------------------
+function readTextSafe(filePath?: string): string | undefined {
+  if (!filePath) return undefined;
+  try {
+    return fs.readFileSync(filePath, "utf-8");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * ENV detection must be HIGH PRECISION.
+ * - Do NOT treat generic "timeout" as ENV (can be UI/locator/expectation issues).
+ * - Prefer strong network/backend signals.
+ */
+function detectEnvironmentIssueFromText(text?: string): boolean {
+  if (!text) return false;
+
+  const patterns: RegExp[] = [
+    /server not found/i,
+    /failed to fetch/i,
+    /network error/i,
+    /connection refused/i,
+    /econnrefused/i,
+    /econnreset/i,
+    /socket hang up/i,
+    /net::err_/i,
+    /err_connection_/i,
+    /status\s*code\s*(502|503|504)\b/i,
+    /\b(502|503|504)\b/,
+  ];
+
+  return patterns.some((p) => p.test(text));
+}
+
+function extractEnvironmentEvidence(text?: string): string[] {
+  if (!text) return [];
+
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  const keep = [
+    /server not found/i,
+    /failed to fetch/i,
+    /network error/i,
+    /connection refused/i,
+    /econnrefused/i,
+    /econnreset/i,
+    /socket hang up/i,
+    /net::err_/i,
+    /err_connection_/i,
+    /status\s*code\s*(502|503|504)\b/i,
+    /\b(502|503|504)\b/,
+  ];
+
+  const hits: string[] = [];
+  for (const line of lines) {
+    if (keep.some((r) => r.test(line))) {
+      hits.push(line);
+    }
+    if (hits.length >= 8) break; // keep it short
+  }
+
+  // Fallback: if file has no line breaks or signals are embedded in long text
+  if (hits.length === 0) {
+    for (const r of keep) {
+      const m = text.match(r);
+      if (m) {
+        hits.push(`Matched pattern: ${String(m[0]).slice(0, 120)}`);
+        break;
+      }
+    }
+  }
+
+  return hits;
+}
 
 /** Detects rate-limit or quota-related errors from common SDK shapes. */
 function isQuotaOrRateLimitError(err: any): boolean {
@@ -485,32 +563,83 @@ function overrideWithLocatorRootCause(result: AIAnalysisResult, input: Normalize
   const info = extractLocatorFailure(input);
   if (!info) return result;
 
-  const hasGoodExisting = (result.rootCauses ?? []).some((rc) => {
-    const d = (rc.description || "").toLowerCase();
-    return d.includes("locator") || d.includes("selector") || d.includes("element") || d.includes("timed out") || d.includes("getby");
+  const existingDescriptions = (result.rootCauses ?? []).map((rc) =>
+    String(rc.description || "").toLowerCase()
+  );
+
+  const hasLocatorishExisting = existingDescriptions.some((d) => {
+    return (
+      d.includes("locator") ||
+      d.includes("selector") ||
+      d.includes("getby") ||
+      d.includes("element") ||
+      d.includes("timed out") ||
+      d.includes("timeout")
+    );
   });
 
-  if (hasGoodExisting) return result;
+  const hasExplicitNotFoundExisting = existingDescriptions.some((d) => {
+    return d.includes("not found") || d.includes("element(s) not found") || d.includes("element not found");
+  });
+
+  // If the report clearly says element(s) not found, ensure we ALWAYS surface an explicit
+  // "element not present / expectation mismatch" root cause at the top, even if the model already
+  // produced a generic timeout/selector root cause.
+  //
+  // If the report indicates only a timeout (no "not found"), we avoid overriding a good existing locator-ish root cause.
+  if (!info.elementNotFound && hasLocatorishExisting) return result;
+  if (info.elementNotFound && hasExplicitNotFoundExisting) return result;
 
   const locatorSnippet = info.locator ? ` Locator: ${info.locator}.` : "";
   const typePrefix = info.elementNotFound ? "UI_ELEMENT_NOT_FOUND" : "UI_TIMEOUT_WAITING_FOR_ELEMENT";
   const area = info.elementNotFound ? "selectors" : "timing";
 
   const description = info.elementNotFound
-    ? `${typePrefix}: Expected UI element was not found in the DOM.${locatorSnippet} The report indicates a locator/text mismatch, wrong page/state, or conditional rendering.`
+    ? `${typePrefix}: Expected UI element was not found in the DOM.${locatorSnippet} The report indicates a UI expectation mismatch (copy changed, wrong page/state, conditional rendering, or locator/text mismatch).`
     : `${typePrefix}: Timed out waiting for the expected UI element to become visible.${locatorSnippet} The report indicates slow UI rendering or insufficient synchronization.`;
 
   const overridden: RootCauseHypothesis = {
-    id: "RC-UI-LOCATOR-001",
+    id: info.elementNotFound ? "RC-UI-ELEMENT-001" : "RC-UI-TIMEOUT-001",
     area,
     description,
     evidence: [`Test: ${info.testTitle}`, ...info.evidence],
     likelihood: info.elementNotFound ? 0.95 : 0.85,
   };
 
-  console.log("[Grounding] override applied: UI locator root cause derived from report evidence.");
+  console.log("[Grounding] override applied: UI locator evidence used to refine root cause.");
 
   return { ...result, rootCauses: [overridden, ...(result.rootCauses ?? []).slice(0, 3)] };
+}
+
+
+function dedupeUiRootCauses(result: AIAnalysisResult): AIAnalysisResult {
+  const rootCauses = result.rootCauses ?? [];
+  if (rootCauses.length === 0) return result;
+
+  const topDesc = String(rootCauses[0]?.description || "");
+  const topIsElementNotFound = topDesc.includes("UI_ELEMENT_NOT_FOUND");
+
+  if (!topIsElementNotFound) return result;
+
+  const kept: RootCauseHypothesis[] = [];
+  let timeoutKept = 0;
+
+  for (const rc of rootCauses) {
+    const desc = String(rc.description || "");
+    const isTimeout = desc.includes("UI_TIMEOUT_WAITING_FOR_ELEMENT");
+
+    if (isTimeout) {
+      // Keep at most 1 timeout-related item when element-not-found is the top root cause.
+      if (timeoutKept >= 1) continue;
+      timeoutKept += 1;
+      kept.push(rc);
+      continue;
+    }
+
+    kept.push(rc);
+  }
+
+  return { ...result, rootCauses: kept };
 }
 
 /**
@@ -656,7 +785,11 @@ export class DefaultAIAnalyzer implements AIAnalyzer {
       // 2) Override generic root cause if we have explicit locator evidence
       result = overrideWithLocatorRootCause(result, input);
 
-      // 3) Soft-ground actions (keep helpful, but no sensitive assertions without evidence)
+      
+
+      // 2b) De-duplicate UI timeout root causes when element-not-found is top.
+      result = dedupeUiRootCauses(result);
+// 3) Soft-ground actions (keep helpful, but no sensitive assertions without evidence)
       result = softenUngroundedActions(result, input);
 
       // 4) UI-aware action refinement (Mode B+++)

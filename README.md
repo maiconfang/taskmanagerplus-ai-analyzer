@@ -197,6 +197,131 @@ Only snapshots are committed. Runtime outputs are ignored.
 
 ---
 
+---
+
+## 🔍 Trace & Artifacts Integration (Mode B++++)
+
+In addition to the Playwright JSON report, this analyzer can also read **execution artifacts** such as:
+
+- `trace.zip` (Playwright trace viewer data)
+- `error-context.md` (failure context)
+- `test-failed-*.png` (screenshots)
+- `video.webm` (failure recording)
+
+These artifacts allow the analyzer to:
+
+- Distinguish **UI bugs vs environment issues**
+- Detect **element-not-found vs timeout** failures
+- Provide stronger, visual-backed evidence
+- Prevent false root-cause classification
+
+This is known as **Mode B++++ (Trace-Aware Grounding)**.
+
+---
+
+## ▶️ How to Run (with Trace & Screenshots)
+
+To enable trace and artifact analysis, you must also provide the
+Playwright `test-results` directory.
+
+### Example (Windows / PowerShell)
+
+```powershell
+node dist/main.js `
+  "C:\path\to\playwright-report.json" `
+  --testResultsDir "C:\path\to\ui-tests\test-results"
+```
+
+### Example (macOS / Linux / Git Bash)
+
+```bash
+node dist/main.js \
+  "/path/to/playwright-report.json" \
+  --testResultsDir "/path/to/ui-tests/test-results"
+```
+
+### Using npm script (recommended)
+
+If you have a script configured in `package.json`:
+
+```bash
+npm run analyze:real -- "<path>/playwright-report.json" --testResultsDir "<path>/test-results"
+```
+
+> Note: The `--` is required to forward arguments to Node.js.
+
+---
+
+## 📂 How Artifacts Are Used
+
+When `--testResultsDir` is provided, the analyzer will automatically:
+
+1. Scan each test folder
+2. Collect available artifacts
+3. Attach them to the normalized report
+4. Use them as grounded evidence during analysis
+
+Example internal structure:
+
+```json
+"artifacts": {
+  "testResultsDir": ".../test-results",
+  "folders": [
+    {
+      "folder": "login-test-chromium",
+      "traceZip": ".../trace.zip",
+      "errorContext": ".../error-context.md",
+      "screenshot": ".../test-failed-1.png"
+    }
+  ]
+}
+```
+
+This ensures that every major conclusion can be traced back to
+**real execution data**, not assumptions.
+
+---
+
+## 🧭 When to Use Trace Mode
+
+Use `--testResultsDir` when:
+
+✅ Investigating flaky tests  
+✅ Debugging UI timing issues  
+✅ Validating environment problems  
+✅ Preparing portfolio evidence  
+✅ Reviewing CI failures  
+
+It is especially recommended for:
+- CI/CD pipelines
+- Regression analysis
+- Portfolio snapshots
+
+---
+
+
+### 📌 Real example (Windows / PowerShell)
+
+Below is a **real, copy‑paste example** from a local setup, showing exactly how to run the analyzer
+with both the Playwright JSON report **and** trace artifacts:
+
+```powershell
+node dist/main.js `
+  "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
+  --testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+```
+
+This example helps when:
+- You want a **quick reference** without adapting paths mentally
+- You are debugging locally
+- You want to ensure the CLI arguments are correct
+
+> Adjust only the paths to match your machine — the command structure stays the same.
+
+
+
+
+
 ## AI Providers & Safety
 - Supports real AI providers via environment variables
 - Safe fallback / mock mode available

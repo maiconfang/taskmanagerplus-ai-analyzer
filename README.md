@@ -319,7 +319,190 @@ This example helps when:
 > Adjust only the paths to match your machine — the command structure stays the same.
 
 
+---
 
+## 🚀 Advanced Usage: Trace Mode & NPM Scripts
+
+This section documents the advanced execution modes for trace-aware and
+AI-assisted analysis.
+
+---
+
+### ▶️ Analyze with Trace Artifacts (No AI)
+
+``` bash
+npm run analyze:real:trace -- "<path>/playwright-report.json" --testResultsDir "<path>/test-results"
+```
+
+---
+
+### ▶️ Analyze with Trace + OpenAI
+
+``` bash
+npm run analyze:real:trace:openai -- "<path>/playwright-report.json" --testResultsDir "<path>/test-results"
+```
+
+---
+
+### ▶️ Analyze with Trace (Free / AI Off)
+
+``` bash
+npm run analyze:real:trace:free -- "<path>/playwright-report.json" --testResultsDir "<path>/test-results"
+```
+
+---
+
+### 📸 Snapshot with Trace (Portfolio Proof)
+
+``` bash
+npm run analyze:real:snapshot -- "<path>/playwright-report.json" --testResultsDir "<path>/test-results"
+```
+
+This will:
+
+-   Run the analyzer with trace evidence
+-   Generate `summary.md`, `summary.json`, and `ai-analysis.json`
+-   Create a timestamped folder in `out/examples/`
+
+---
+
+### 🧭 When to Use Trace Mode
+
+Use `--testResultsDir` when:
+
+✅ Investigating flaky tests\
+✅ Debugging UI timing issues\
+✅ Validating environment problems\
+✅ Preparing portfolio evidence\
+✅ Reviewing CI failures
+
+Recommended for:
+
+-   CI/CD pipelines
+-   Regression analysis
+-   Long-term portfolio snapshots
+
+---
+
+### ⚠️ Important Notes
+
+-   Always use `--` before arguments so npm forwards them correctly
+-   Ensure Playwright is run with trace enabled:
+
+``` bash
+npx playwright test --trace on
+```
+
+-   Trace files (`trace.zip`) are automatically detected from
+    `test-results`
+
+---
+
+
+### 📌 Real Local Example (Windows / PowerShell)
+
+Below is a real example from a local setup, using the current folder
+structure of this project and the test repository.
+
+``` powershell
+npm run analyze:real:trace -- `
+"C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
+--testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+```
+
+If the line break causes issues, use the single-line version:
+
+``` powershell
+npm run analyze:real:trace -- "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" --testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+```
+
+This example is useful when: - Debugging locally - Validating artifact
+detection - Reproducing failures - Preparing portfolio evidence
+
+> Adjust only the paths --- the command structure remains the same.
+
+---
+
+
+
+## 🔐 Using OpenAI API Key (PowerShell)
+
+To use real AI with `analyze:real:trace:openai`, you must configure your
+OpenAI API key as an environment variable.
+
+---
+
+### ✅ Step 1: Set the API Key (Temporary -- Current Session Only)
+
+Run this in PowerShell:
+
+``` powershell
+$env:OPENAI_API_KEY="YOUR_API_KEY_HERE"
+```
+
+Example:
+
+``` powershell
+$env:OPENAI_API_KEY="sk-abc123xyz"
+```
+
+This key will remain active only while this terminal is open.
+
+---
+
+### ✅ Step 2: (Optional) Verify the Key
+
+To confirm the variable is set:
+
+``` powershell
+echo $env:OPENAI_API_KEY
+```
+
+If the key appears, it is correctly configured.
+
+---
+
+### ✅ Step 3: Run the Analyzer with OpenAI
+
+After setting the key, run your normal command:
+
+``` powershell
+npm run analyze:real:trace:openai -- `
+"C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
+--testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+```
+
+---
+
+### ⚡ One-Line Alternative (Temporary)
+
+You can also run everything in one line:
+
+``` powershell
+$env:OPENAI_API_KEY="YOUR_API_KEY_HERE"; npm run analyze:real:trace:openai -- "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" --testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+```
+
+---
+
+### 💾 Permanent Setup (Windows)
+
+To save the key permanently on your system:
+
+``` powershell
+setx OPENAI_API_KEY "YOUR_API_KEY_HERE"
+```
+
+After running this, close and reopen PowerShell.
+
+---
+
+### ⚠️ Security Notes
+
+-   Never commit API keys to GitHub
+-   Do NOT place keys directly in commands or source files
+-   Always use environment variables
+
+---
 
 
 ## AI Providers & Safety

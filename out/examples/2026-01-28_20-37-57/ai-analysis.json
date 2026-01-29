@@ -1,0 +1,74 @@
+{
+  "rootCauses": [
+    {
+      "id": "RC-UI-ELEMENT-001",
+      "area": "selectors",
+      "description": "UI_ELEMENT_NOT_FOUND: Expected UI element was not found in the DOM. Locator: getByText('Welcome'). The report indicates a UI expectation mismatch (copy changed, wrong page/state, conditional rendering, or locator/text mismatch).",
+      "evidence": [
+        "Test: should login successfully and redirect to app page",
+        "Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m",
+        "Locator: getByText('Welcome')",
+        "Expected: visible",
+        "Received: <element(s) not found>",
+        "\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m",
+        "\u001b[2m  - waiting for getByText('Welcome')\u001b[22m"
+      ],
+      "likelihood": 0.95
+    },
+    {
+      "id": "rc-1",
+      "area": "frontend",
+      "description": "INSUFFICIENT_DATA: No supporting evidence quotes were provided in the report for this claim.",
+      "evidence": [],
+      "likelihood": 0.2
+    }
+  ],
+  "flakyCandidates": [
+    {
+      "testId": "ui/login.spec.ts:should login with valid user",
+      "reason": "INSUFFICIENT_DATA: No supporting evidence quotes were provided in the report for this claim.",
+      "evidence": [],
+      "confidence": 0.2
+    }
+  ],
+  "newTestIdeas": [
+    {
+      "title": "Stress test for auth service",
+      "description": "INSUFFICIENT_DATA",
+      "targetArea": "general",
+      "priority": "high"
+    }
+  ],
+  "actions": [
+    {
+      "title": "Collect extra UI context on failure (URL + screenshot/trace)",
+      "priority": "medium",
+      "description": "Log page.url() and keep screenshot/trace attachments to confirm the page state when the assertion fails. Evidence: 'Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m'.",
+      "ownerHint": "QA"
+    },
+    {
+      "title": "Validate UI copy/conditions for the 'Welcome' text",
+      "priority": "medium",
+      "description": "Ensure the exact text exists under the expected conditions (locale, formatting, personalized greeting, or conditional rendering). Evidence: 'Received: <element(s) not found>'.",
+      "ownerHint": "QA"
+    },
+    {
+      "title": "Use a stable locator (data-testid/role) instead of raw text",
+      "priority": "high",
+      "description": "Replace text-only assertions like getByText('Welcome') with a stable locator (data-testid or getByRole with a strict name). Evidence: 'Locator: getByText('Welcome')'.",
+      "ownerHint": "QA"
+    },
+    {
+      "title": "Verify post-login page/state before asserting UI text",
+      "priority": "high",
+      "description": "Confirm the test navigated to the expected page after login (URL/route or a stable heading) before checking the welcome message. Evidence: 'Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m'.",
+      "ownerHint": "QA"
+    },
+    {
+      "title": "Add explicit waits for UI spinner disappearance",
+      "description": "Replace fixed delays with condition-based waits in login and dashboard tests.",
+      "ownerHint": "QA",
+      "priority": "medium"
+    }
+  ]
+}

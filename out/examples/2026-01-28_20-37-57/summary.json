@@ -1,0 +1,105 @@
+{
+  "environment": {
+    "projects": [
+      "chromium"
+    ]
+  },
+  "total": 9,
+  "passed": 1,
+  "failed": 8,
+  "skipped": 0,
+  "tests": [
+    {
+      "id": "1",
+      "title": "should login successfully and redirect to app page",
+      "status": "failed",
+      "durationMs": 8826,
+      "errorMessage": "Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByText('Welcome')\nExpected: visible\nReceived: <element(s) not found>\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Welcome')\u001b[22m\n\n\n\u001b[90m   at \u001b[39m..\\pages\\LoginPage.ts:35\n\n\u001b[0m \u001b[90m 33 |\u001b[39m\n \u001b[90m 34 |\u001b[39m   \u001b[36masync\u001b[39m expectWelcomeMessage(message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 35 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(message\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 36 |\u001b[39m   }\n \u001b[90m 37 |\u001b[39m\n \u001b[90m 38 |\u001b[39m   \u001b[36masync\u001b[39m expectLoginError(errorMessage\u001b[33m:\u001b[39m string) {\u001b[0m\n\u001b[2m    at LoginPage.expectWelcomeMessage (C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\pages\\LoginPage.ts:35:66)\u001b[22m\n\u001b[2m    at C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\tests\\login.spec.ts:10:21\u001b[22m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "2",
+      "title": "should show error message for invalid credentials",
+      "status": "failed",
+      "durationMs": 6115,
+      "errorMessage": "Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByText('Invalid username or password')\nExpected: visible\nReceived: <element(s) not found>\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Invalid username or password')\u001b[22m\n\n\n\u001b[90m   at \u001b[39m..\\pages\\LoginPage.ts:39\n\n\u001b[0m \u001b[90m 37 |\u001b[39m\n \u001b[90m 38 |\u001b[39m   \u001b[36masync\u001b[39m expectLoginError(errorMessage\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 39 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(errorMessage\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                       \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 40 |\u001b[39m   }\n \u001b[90m 41 |\u001b[39m\n \u001b[90m 42 |\u001b[39m   \u001b[36masync\u001b[39m expectValidationMessage(message\u001b[33m:\u001b[39m string) {\u001b[0m\n\u001b[2m    at LoginPage.expectLoginError (C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\pages\\LoginPage.ts:39:71)\u001b[22m\n\u001b[2m    at C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\tests\\login.spec.ts:18:21\u001b[22m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "3",
+      "title": "should show validation message for empty credentials",
+      "status": "failed",
+      "durationMs": 30220,
+      "errorMessage": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "should show validation message for empty password",
+      "status": "failed",
+      "durationMs": 30228,
+      "errorMessage": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "5",
+      "title": "should show validation message for empty username",
+      "status": "failed",
+      "durationMs": 30222,
+      "errorMessage": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "6",
+      "title": "should be on login page",
+      "status": "failed",
+      "durationMs": 6090,
+      "errorMessage": "Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByText('Please log in')\nExpected: visible\nReceived: <element(s) not found>\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Please log in')\u001b[22m\n\n\n\u001b[90m   at \u001b[39m..\\pages\\LoginPage.ts:35\n\n\u001b[0m \u001b[90m 33 |\u001b[39m\n \u001b[90m 34 |\u001b[39m   \u001b[36masync\u001b[39m expectWelcomeMessage(message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 35 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(message\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 36 |\u001b[39m   }\n \u001b[90m 37 |\u001b[39m\n \u001b[90m 38 |\u001b[39m   \u001b[36masync\u001b[39m expectLoginError(errorMessage\u001b[33m:\u001b[39m string) {\u001b[0m\n\u001b[2m    at LoginPage.expectWelcomeMessage (C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\pages\\LoginPage.ts:35:66)\u001b[22m\n\u001b[2m    at C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\tests\\login.spec.ts:53:21\u001b[22m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "7",
+      "title": "should redirect to login page when accessing app page without login",
+      "status": "passed",
+      "durationMs": 915,
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "8",
+      "title": "should log out successfully",
+      "status": "failed",
+      "durationMs": 5978,
+      "errorMessage": "Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByText('Welcome')\nExpected: visible\nReceived: <element(s) not found>\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Welcome')\u001b[22m\n\n\n\u001b[90m   at \u001b[39m..\\pages\\LoginPage.ts:35\n\n\u001b[0m \u001b[90m 33 |\u001b[39m\n \u001b[90m 34 |\u001b[39m   \u001b[36masync\u001b[39m expectWelcomeMessage(message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 35 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(message\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 36 |\u001b[39m   }\n \u001b[90m 37 |\u001b[39m\n \u001b[90m 38 |\u001b[39m   \u001b[36masync\u001b[39m expectLoginError(errorMessage\u001b[33m:\u001b[39m string) {\u001b[0m\n\u001b[2m    at LoginPage.expectWelcomeMessage (C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\pages\\LoginPage.ts:35:66)\u001b[22m\n\u001b[2m    at C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\tests\\login.spec.ts:68:21\u001b[22m",
+      "tags": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "9",
+      "title": "should not allow access to login page when already logged in",
+      "status": "failed",
+      "durationMs": 6219,
+      "errorMessage": "Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByText('Welcome')\nExpected: visible\nReceived: <element(s) not found>\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Welcome')\u001b[22m\n\n\n\u001b[90m   at \u001b[39m..\\pages\\LoginPage.ts:35\n\n\u001b[0m \u001b[90m 33 |\u001b[39m\n \u001b[90m 34 |\u001b[39m   \u001b[36masync\u001b[39m expectWelcomeMessage(message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 35 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(message\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 36 |\u001b[39m   }\n \u001b[90m 37 |\u001b[39m\n \u001b[90m 38 |\u001b[39m   \u001b[36masync\u001b[39m expectLoginError(errorMessage\u001b[33m:\u001b[39m string) {\u001b[0m\n\u001b[2m    at LoginPage.expectWelcomeMessage (C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\pages\\LoginPage.ts:35:66)\u001b[22m\n\u001b[2m    at C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\tests\\login.spec.ts:80:21\u001b[22m",
+      "tags": [
+        "chromium"
+      ]
+    }
+  ],
+  "notes": [
+    "Example failure: should login successfully and redirect to app page → Error: \u001b[31mTimed out 5000ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByText('Welcome')\nExpected: visible\nReceived: <element(s) not found>\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Welcome')\u001b[22m\n\n\n\u001b[90m   at \u001b[39m..\\pages\\LoginPage.ts:35\n\n\u001b[0m \u001b[90m 33 |\u001b[39m\n \u001b[90m 34 |\u001b[39m   \u001b[36masync\u001b[39m expectWelcomeMessage(message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 35 |\u001b[39m     \u001b[36mawait\u001b[39m expect(\u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mpage\u001b[33m.\u001b[39mgetByText(message\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 36 |\u001b[39m   }\n \u001b[90m 37 |\u001b[39m\n \u001b[90m 38 |\u001b[39m   \u001b[36masync\u001b[39m expectLoginError(errorMessage\u001b[33m:\u001b[39m string) {\u001b[0m\n\u001b[2m    at LoginPage.expectWelcomeMessage (C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\pages\\LoginPage.ts:35:66)\u001b[22m\n\u001b[2m    at C:\\Desenvolvimento\\workspace\\taskmanagerplus-tests\\ui-tests\\tests\\login.spec.ts:10:21\u001b[22m"
+  ]
+}

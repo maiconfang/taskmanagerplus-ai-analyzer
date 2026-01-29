@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { readPlaywrightReport } from "./readers/playwrightReader.js";
 import { summarizeReport } from "./analyzers/summaryAnalyzer.js";
 import { toMarkdown } from "./formatters/markdownFormatter.js";
+import { toHtmlReport } from "./formatters/htmlReportFormatter.js";
 import { createAIAnalyzer } from "./analyzers/ai/index.js";
 import type { NormalizedReport } from "./types/analyzer.js";
 
@@ -125,8 +126,11 @@ async function main() {
   await fs.writeFile(resolve(outDir, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   await fs.writeFile(resolve(outDir, "summary.md"), md, "utf-8");
 
+  // Optional: collect Playwright artifacts (trace.zip, screenshots, error-context.md) from test-results
+  let collectedArtifacts: TestArtifacts[] = [];
   if (testResultsDir) {
     console.log(`[Main] testResultsDir provided: ${testResultsDir}`);
+    collectedArtifacts = await collectArtifacts(testResultsDir);
   } else {
     console.log("[Main] No --testResultsDir provided. Trace/screenshot evidence will be skipped.");
   }
@@ -137,11 +141,10 @@ async function main() {
     const normalizedForAI = toNormalizedReportFromSummary(summary);
 
     if (testResultsDir) {
-      const artifacts = await collectArtifacts(testResultsDir);
       // Attach artifacts as extra grounded evidence for Modo B++++ (keeps compatibility with NormalizedReport)
       (normalizedForAI as any).artifacts = {
         testResultsDir,
-        folders: artifacts,
+        folders: collectedArtifacts,
       };
     }
 
@@ -157,11 +160,21 @@ async function main() {
     console.log(" - out/summary.json");
     console.log(" - out/summary.md");
     console.log(" - out/ai-analysis.json");
+
+    // 6) HTML Report (always portfolio-friendly)
+    const html = toHtmlReport({ summary, aiResult, playwrightReport: report, artifacts: collectedArtifacts });
+    await fs.writeFile(resolve(outDir, "report.html"), html, "utf-8");
+    console.log(" - out/report.html");
   } catch (err) {
     console.warn("[AI Analyzer] Skipped due to error:", err);
     console.log("✅ Wrote:");
     console.log(" - out/summary.json");
     console.log(" - out/summary.md");
+
+    // 6) HTML Report (still useful without AI)
+    const html = toHtmlReport({ summary, aiResult: undefined, playwrightReport: report, artifacts: collectedArtifacts });
+    await fs.writeFile(resolve(outDir, "report.html"), html, "utf-8");
+    console.log(" - out/report.html");
   }
 }
 

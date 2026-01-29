@@ -135,9 +135,16 @@ export OPENAI_API_KEY="YOUR_OPENAI_API_KEY_HERE"
 ---
 
 
-## 📸 Generate a Snapshot (Portfolio Proof)
+## 📸 Generate a Snapshot (Portfolio Proof) 
 
 After running an analysis, you can generate a **versioned snapshot** for portfolio and documentation purposes.
+
+These snapshots are folders automatically created inside **`out/examples/`**.  
+They contain copies of the main analysis files generated during a real execution, making it easy to locate, review, and share past results.
+
+Each snapshot represents a specific run and serves as permanent portfolio evidence.
+
+
 
 ### Default (recommended for daily use)
 In this project, the Playwright report path is **already configured** in the `package.json`.
@@ -160,6 +167,9 @@ If you want to analyze a **different Playwright report** or use this analyzer as
 
 ```bash
 npm run analyze:real:snapshot "<path>/playwright-report.json"
+
+npm run analyze:real:snapshot "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json"
+
 ```
 
 ### Notes

@@ -60,9 +60,15 @@ function renderKpi(label: string, value: unknown): string {
   return `
     <div class="kpi">
       <div class="kpi-label">${escapeHtml(label)}</div>
-      <div class="kpi-value">${escapeHtml(value)}</div>
+      <div class="kpi-value">${value}</div>
     </div>
   `;
+}
+
+function failureRateKind(rate: number): "good" | "warn" | "bad" {
+  if (rate < 10) return "good";
+  if (rate < 40) return "warn";
+  return "bad";
 }
 
 function priorityKind(priority: unknown): "good" | "warn" | "bad" | "neutral" {
@@ -80,6 +86,37 @@ export interface HtmlReportInput {
   artifacts?: TestArtifacts[];
 }
 
+function classifyFailures(tests: any[]) {
+  const result = {
+    timeout: 0,
+    http: 0,
+    auth: 0,
+    validation: 0,
+    other: 0
+  };
+
+  for (const t of tests) {
+    if (t?.status !== "failed" && t?.status !== "timedOut") continue;
+
+    const msg = String(t?.errorMessage ?? "").toLowerCase();
+
+    if (msg.includes("timeout")) {
+      result.timeout++;
+    } else if (msg.includes("403") || msg.includes("unauthorized")) {
+      result.auth++;
+    } else if (msg.includes("404") || msg.includes("http")) {
+      result.http++;
+    } else if (msg.includes("400") || msg.includes("validation")) {
+      result.validation++;
+    } else {
+      result.other++;
+    }
+  }
+
+  return result;
+}
+
+
 export function toHtmlReport(input: HtmlReportInput): string {
   const { summary, aiResult, playwrightReport, artifacts } = input;
 
@@ -96,6 +133,15 @@ export function toHtmlReport(input: HtmlReportInput): string {
   const failed = summary?.failed ?? summary?.summary?.failed ?? 0;
   const skipped = summary?.skipped ?? summary?.summary?.skipped ?? 0;
 
+    // NEW KPI
+  const failureRate = 
+    total > 0
+      ? ((failed / total) * 100).toFixed(2)
+      : "0.00";
+  
+  const failureRateNumber = Number(failureRate);
+  const failureRateBadge = badge(`${failureRate}%`, failureRateKind(failureRateNumber));    
+
   const statusBadge = failed ? badge("FAILED", "bad") : badge("PASSED", "good");
 
   // Pull error/stack/attachments directly from Playwright, if available.
@@ -105,6 +151,74 @@ export function toHtmlReport(input: HtmlReportInput): string {
   const attachments: any[] = Array.isArray(specResult?.attachments) ? specResult.attachments : [];
 
   const tests: any[] = Array.isArray(summary?.tests) ? summary.tests : [];
+  const failureStats = classifyFailures(tests);
+
+
+const maxFailure = Math.max(
+  failureStats.timeout,
+  failureStats.http,
+  failureStats.auth,
+  failureStats.validation,
+  failureStats.other,
+  1
+);
+
+function bar(n: number) {
+  const size = Math.round((n / maxFailure) * 20);
+  return "█".repeat(size);
+}
+
+const failureDistribution = `
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-head">
+        <div class="title">Timeout Failures</div>
+      </div>
+      <div class="card-body mono">
+        ${bar(failureStats.timeout)} ${failureStats.timeout}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="title">HTTP Errors</div>
+      </div>
+      <div class="card-body mono">
+        ${bar(failureStats.http)} ${failureStats.http}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="title">Auth Errors</div>
+      </div>
+      <div class="card-body mono">
+        ${bar(failureStats.auth)} ${failureStats.auth}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="title">Validation Errors</div>
+      </div>
+      <div class="card-body mono">
+        ${bar(failureStats.validation)} ${failureStats.validation}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="title">Other</div>
+      </div>
+      <div class="card-body mono">
+        ${bar(failureStats.other)} ${failureStats.other}
+      </div>
+    </div>
+
+  </div>
+`;
+
   const testsRows = tests.slice(0, 20).map(t => {
     const st = String(t?.status ?? "");
     const kind = st === "passed" ? "good" : (st === "skipped" ? "warn" : "bad");
@@ -241,17 +355,39 @@ export function toHtmlReport(input: HtmlReportInput): string {
 
     .badges { display:flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
     .badge {
-      display:inline-flex; align-items:center;
-      padding: 4px 10px;
+      display:inline-flex;
+      align-items:center;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 13px;
+      font-weight: 600;
       border: 1px solid var(--border);
       background: var(--panel);
     }
-    .badge-good { border-color: rgba(34,197,94,.35); }
-    .badge-warn { border-color: rgba(245,158,11,.35); }
-    .badge-bad { border-color: rgba(239,68,68,.35); }
-    .badge-neutral { border-color: rgba(96,165,250,.35); }
+      
+    .badge-good {
+      border-color: rgba(34,197,94,.35);
+      background: rgba(34,197,94,.12);
+      color: #22c55e;
+    }
+
+    .badge-warn {
+      border-color: rgba(245,158,11,.35);
+      background: rgba(245,158,11,.12);
+      color: #f59e0b;
+    }
+
+    .badge-bad {
+      border-color: rgba(239,68,68,.35);
+      background: rgba(239,68,68,.15);
+      color: #ef4444;
+    }
+
+    .badge-neutral {
+      border-color: rgba(96,165,250,.35);
+      background: rgba(96,165,250,.12);
+      color: #60a5fa;
+    }
 
     .btn {
       cursor: pointer;
@@ -263,7 +399,7 @@ export function toHtmlReport(input: HtmlReportInput): string {
       font-size: 12px;
     }
 
-    .kpis { margin-top: 14px; display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .kpis { margin-top: 14px; display:grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
     .kpi { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--panel); }
     .kpi-label { color: var(--muted); font-size: 12px; }
     .kpi-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
@@ -325,7 +461,15 @@ export function toHtmlReport(input: HtmlReportInput): string {
       ${renderKpi("Passed", passed)}
       ${renderKpi("Failed", failed)}
       ${renderKpi("Skipped", skipped)}
+      ${renderKpi("Failure Rate", failureRateBadge)}
     </div>
+
+    <section class="panel">
+      <h2>Failure Distribution</h2>
+      <div class="content">
+        ${failureDistribution}
+      </div>
+    </section>
 
     <section class="grid">
       <div class="panel">

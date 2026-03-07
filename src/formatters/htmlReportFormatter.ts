@@ -133,7 +133,7 @@ export function toHtmlReport(input: HtmlReportInput): string {
   const failed = summary?.failed ?? summary?.summary?.failed ?? 0;
   const skipped = summary?.skipped ?? summary?.summary?.skipped ?? 0;
 
-    // NEW KPI
+  // NEW KPI
   const failureRate = 
     total > 0
       ? ((failed / total) * 100).toFixed(2)
@@ -218,6 +218,37 @@ const failureDistribution = `
 
   </div>
 `;
+
+  // Top Error Messages
+  const errorCounts = new Map<string, number>();
+
+  for (const t of tests) {
+    if (!t.errorMessage) continue;
+
+    const msg = stripAnsi(t.errorMessage).split("\n")[0].trim();
+
+    errorCounts.set(msg, (errorCounts.get(msg) ?? 0) + 1);
+  }
+
+  const topErrors = [...errorCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  const maxErrorCount = Math.max(...topErrors.map(e => e[1]), 1);
+  function errorBar(n: number) {
+    const size = Math.round((n / maxErrorCount) * 20);
+    return "█".repeat(size);
+  }
+
+  const topErrorsHtml = topErrors
+  .map(([msg, count]) => `
+    <div class="error-row">
+      <div class="error-message">${escapeHtml(msg)}</div>
+      <div class="error-bar mono">${errorBar(count)}</div>
+      <div class="error-count">${count}</div>
+    </div>
+  `)
+  .join("");  
 
   const testsRows = tests.slice(0, 20).map(t => {
     const st = String(t?.status ?? "");
@@ -364,7 +395,7 @@ const failureDistribution = `
       border: 1px solid var(--border);
       background: var(--panel);
     }
-      
+
     .badge-good {
       border-color: rgba(34,197,94,.35);
       background: rgba(34,197,94,.12);
@@ -435,6 +466,35 @@ const failureDistribution = `
 
     .footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
 
+    .error-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .error-message {
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .error-count {
+      font-weight: 600;
+    }
+
+    .error-row {
+      display: grid;
+      grid-template-columns: 1fr auto 40px;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .error-bar {
+      opacity: 0.8;
+    }
+
     @media (max-width: 920px) {
       .kpis { grid-template-columns: repeat(2, 1fr); }
       .grid { grid-template-columns: 1fr; }
@@ -468,6 +528,13 @@ const failureDistribution = `
       <h2>Failure Distribution</h2>
       <div class="content">
         ${failureDistribution}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Top Error Messages</h2>
+      <div class="content">
+        ${topErrorsHtml || "<p>No errors detected.</p>"}
       </div>
     </section>
 

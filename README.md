@@ -530,6 +530,83 @@ After running this, close and reopen PowerShell.
 
 ---
 
+## ⚠️ Common Setup Issues (and How to Fix Them)
+
+When running the analyzer for the first time, you may encounter some
+common setup errors.\
+These usually happen when dependencies are not installed or when the
+TypeScript project has not been compiled yet.
+
+------------------------------------------------------------------------
+
+### 1️⃣ Error: `cross-env is not recognized`
+
+Example:
+
+    'cross-env' is not recognized as an internal or external command
+
+This error occurs when project dependencies have not been installed.
+
+#### Solution
+
+Run the following command in the project root:
+
+    npm install
+
+This will install all required dependencies listed in `package.json`,
+including `cross-env`.
+
+------------------------------------------------------------------------
+
+### 2️⃣ Error: `Cannot find module dist/main.js`
+
+Example:
+
+    Error: Cannot find module '.../taskmanagerplus-ai-analyzer/dist/main.js'
+
+This happens because the project uses **TypeScript**, and the compiled
+JavaScript files inside the `dist/` folder have not been generated yet.
+
+#### Solution
+
+Compile the project before running the analyzer:
+
+    npm run build
+
+This command compiles the TypeScript source code and generates the
+`dist/` directory.
+
+------------------------------------------------------------------------
+
+### ✅ Recommended Workflow
+
+When setting up the project for the first time, run the following
+commands:
+
+    npm install
+    npm run build
+
+After that, you can execute the analyzer normally:
+
+    npm run analyze:real
+
+or
+
+    npm run analyze:real:trace
+
+or
+
+    npm run analyze:real:trace:openai
+
+------------------------------------------------------------------------
+
+💡 **Tip:** The `dist/` folder is intentionally excluded from GitHub
+(`.gitignore`), so every new environment must run `npm run build` before
+executing the analyzer.
+
+
+---
+
 ## Why I Built This
 This project represents:
 - Care and discipline

@@ -41,15 +41,19 @@ export async function readPlaywrightReport(inputPath: string): Promise<{
   const raw = await fs.readFile(full, "utf-8");
   const data: AnyJson = JSON.parse(raw);
 
-  const cases: Array<{
-    id: string;
-    title: string;
-    status: CanonicalStatus;
-    durationMs?: number;
-    file?: string;
-    project?: string;
-    errorMessage?: string;
-  }> = [];
+const cases: Array<{
+  id: string;
+  title: string;
+  status: CanonicalStatus;
+  durationMs?: number;
+  file?: string;
+  project?: string;
+  errorMessage?: string;
+
+  // Added for AI evidence extraction
+  errorStack?: string;
+  evidence?: string[];
+}> = [];
 
   // ---------------------------
   // 1) Compat: se for um ARRAY (sample antigo), mantém comportamento anterior
@@ -131,15 +135,27 @@ export async function readPlaywrightReport(inputPath: string): Promise<{
         } else {
           for (const r of results) {
             cases.push({
-              id: nextId(),                         // ✅ add id
+              id: nextId(),
               title,
               status: mapStatus(r?.status ?? "skipped"),
               durationMs: typeof r?.duration === "number" ? r.duration : undefined,
               project,
+
               errorMessage:
                 (Array.isArray(r?.errors) && r.errors[0]?.message) ||
                 r?.error?.message ||
                 undefined,
+
+              errorStack:
+                (Array.isArray(r?.errors) && r.errors[0]?.stack) ||
+                r?.error?.stack ||
+                undefined,
+
+              evidence: [
+                (Array.isArray(r?.errors) && r.errors[0]?.message) ||
+                r?.error?.message ||
+                "",
+              ].filter(Boolean)
             });
           }
         }

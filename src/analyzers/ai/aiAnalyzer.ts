@@ -4,6 +4,8 @@ import fs from 'fs';
 import { rootCausePrompt } from "./prompts/rootCausePrompt.js";
 import type { AIAnalyzer, LLMProvider } from "./ai.types.js";
 import type { NormalizedReport } from "../../types/analyzer.js";
+import { classifyFailure } from "../failureClassifier.js";
+
 // -----------------------------
 // B++++ Helpers (Artifacts)
 // -----------------------------
@@ -143,51 +145,51 @@ export type AIAnalysisResult = {
 function sanitizeAIResult(json: any): AIAnalysisResult {
   const rc: RootCauseHypothesis[] = Array.isArray(json?.rootCauses)
     ? json.rootCauses
-        .filter(Boolean)
-        .map((h: any, i: number) => ({
-          id: String(h?.id ?? `ai-${i}`),
-          area: String(h?.area ?? "general"),
-          description: String(h?.description ?? "Unspecified"),
-          evidence: Array.isArray(h?.evidence) ? h.evidence.map(String) : [],
-          likelihood: typeof h?.likelihood === "number" ? h.likelihood : 0.5,
-        }))
+      .filter(Boolean)
+      .map((h: any, i: number) => ({
+        id: String(h?.id ?? `ai-${i}`),
+        area: String(h?.area ?? "general"),
+        description: String(h?.description ?? "Unspecified"),
+        evidence: Array.isArray(h?.evidence) ? h.evidence.map(String) : [],
+        likelihood: typeof h?.likelihood === "number" ? h.likelihood : 0.5,
+      }))
     : [];
 
   const flaky: FlakyCandidate[] = Array.isArray(json?.flakyCandidates)
     ? json.flakyCandidates
-        .filter(Boolean)
-        .map((f: any, i: number) => ({
-          testId: String(f?.testId ?? `test-${i}`),
-          reason: String(f?.reason ?? "Potential timing sensitivity"),
-          evidence: Array.isArray(f?.evidence) ? f.evidence.map(String) : [],
-          confidence: typeof f?.confidence === "number" ? f.confidence : 0.5,
-        }))
+      .filter(Boolean)
+      .map((f: any, i: number) => ({
+        testId: String(f?.testId ?? `test-${i}`),
+        reason: String(f?.reason ?? "Potential timing sensitivity"),
+        evidence: Array.isArray(f?.evidence) ? f.evidence.map(String) : [],
+        confidence: typeof f?.confidence === "number" ? f.confidence : 0.5,
+      }))
     : [];
 
   const ideas: NewTestIdea[] = Array.isArray(json?.newTestIdeas)
     ? json.newTestIdeas
-        .filter(Boolean)
-        .map((t: any) => ({
-          title: String(t?.title ?? "New test idea"),
-          description: String(t?.description ?? "Unspecified"),
-          targetArea: String(t?.targetArea ?? "general"),
-          priority: ["low", "medium", "high", "critical"].includes(t?.priority)
-            ? t.priority
-            : "medium",
-        }))
+      .filter(Boolean)
+      .map((t: any) => ({
+        title: String(t?.title ?? "New test idea"),
+        description: String(t?.description ?? "Unspecified"),
+        targetArea: String(t?.targetArea ?? "general"),
+        priority: ["low", "medium", "high", "critical"].includes(t?.priority)
+          ? t.priority
+          : "medium",
+      }))
     : [];
 
   const actions: ActionItem[] = Array.isArray(json?.actions)
     ? json.actions
-        .filter(Boolean)
-        .map((a: any) => ({
-          title: String(a?.title ?? "Action"),
-          description: String(a?.description ?? "Unspecified"),
-          ownerHint: a?.ownerHint ? String(a.ownerHint) : undefined,
-          priority: ["low", "medium", "high", "critical"].includes(a?.priority)
-            ? a.priority
-            : "medium",
-        }))
+      .filter(Boolean)
+      .map((a: any) => ({
+        title: String(a?.title ?? "Action"),
+        description: String(a?.description ?? "Unspecified"),
+        ownerHint: a?.ownerHint ? String(a.ownerHint) : undefined,
+        priority: ["low", "medium", "high", "critical"].includes(a?.priority)
+          ? a.priority
+          : "medium",
+      }))
     : [];
 
   return { rootCauses: rc, flakyCandidates: flaky, newTestIdeas: ideas, actions };
@@ -205,12 +207,31 @@ function buildDeterministicFallback(
     flaky: 0,
     skipped: 0,
   };
-  const tests = Array.isArray(input?.tests) ? input.tests : [];
+
 
   const rootCauses: RootCauseHypothesis[] = [];
   const flakyCandidates: FlakyCandidate[] = [];
   const newTestIdeas: NewTestIdea[] = [];
   const actions: ActionItem[] = [];
+
+  const tests = Array.isArray(input?.tests) ? input.tests : [];
+
+  // Heuristic Root Cause Detection
+  for (const test of tests) {
+    if (test.status !== "failed") continue;
+
+    const classification = classifyFailure(test.errorMessage);
+
+    if (classification && classification.category !== "UNKNOWN") {
+      rootCauses.push({
+        id: `heuristic-${test.id}`,
+        area: classification.category,
+        description: `Detected automatically from error message (${classification.category})`,
+        evidence: [test.errorMessage ?? "No error message available"],
+        likelihood: classification.confidence,
+      });
+    }
+  }
 
   const makeHypothesis = (
     description: string,
@@ -466,6 +487,7 @@ function enforceGroundingModeB(result: AIAnalysisResult, input: NormalizedReport
       t?.title ? String(t.title) : "",
       t?.errorMessage ? String(t.errorMessage) : "",
       ...(Array.isArray(t?.tags) ? t.tags.map(String) : []),
+      ...(Array.isArray(t?.evidence) ? t.evidence.map(String) : []),
     ])),
   ]
     .join("\n")
@@ -485,7 +507,7 @@ function enforceGroundingModeB(result: AIAnalysisResult, input: NormalizedReport
 
   const groundedRootCauses = (result.rootCauses ?? []).map((rc) => {
     const evRaw = Array.isArray(rc.evidence) ? rc.evidence.filter(Boolean).map(String) : [];
-    const ev = filterEvidenceFromReport(evRaw);
+    const ev = evRaw.length ? evRaw : filterEvidenceFromReport(evRaw);
     const mustDowngrade = ev.length === 0 || !evidenceSupportsSensitiveClaim(ev, rc.description);
     if (mustDowngrade) {
       return {
@@ -750,7 +772,7 @@ function applyUiActionHeuristics(result: AIAnalysisResult, input: NormalizedRepo
 
 /** Default AI analyzer that uses an LLM provider, with safe fallback. */
 export class DefaultAIAnalyzer implements AIAnalyzer {
-  constructor(private provider: LLMProvider) {}
+  constructor(private provider: LLMProvider) { }
 
   async analyze(input: NormalizedReport): Promise<AIAnalysisResult> {
     const payload = JSON.stringify(input);
@@ -785,11 +807,11 @@ export class DefaultAIAnalyzer implements AIAnalyzer {
       // 2) Override generic root cause if we have explicit locator evidence
       result = overrideWithLocatorRootCause(result, input);
 
-      
+
 
       // 2b) De-duplicate UI timeout root causes when element-not-found is top.
       result = dedupeUiRootCauses(result);
-// 3) Soft-ground actions (keep helpful, but no sensitive assertions without evidence)
+      // 3) Soft-ground actions (keep helpful, but no sensitive assertions without evidence)
       result = softenUngroundedActions(result, input);
 
       // 4) UI-aware action refinement (Mode B+++)

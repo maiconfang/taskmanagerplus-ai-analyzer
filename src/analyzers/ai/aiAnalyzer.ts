@@ -139,6 +139,10 @@ export type AIAnalysisResult = {
   flakyCandidates: FlakyCandidate[];
   newTestIdeas: NewTestIdea[];
   actions: ActionItem[];
+
+  // New analysis sections
+  executiveSummary?: string;
+  componentFailures?: Record<string, number>;
 };
 
 /** Sanitize possibly-partial AI JSON into our strict types with safe defaults. */
@@ -194,6 +198,157 @@ function sanitizeAIResult(json: any): AIAnalysisResult {
 
   return { rootCauses: rc, flakyCandidates: flaky, newTestIdeas: ideas, actions };
 }
+
+
+function detectComponent(test: any): string {
+  const text = `${test.title ?? ""} ${test.errorMessage ?? ""}`.toLowerCase();
+
+  if (text.includes("/v1/provinces") || text.includes("province"))
+    return "Province API";
+
+  if (text.includes("/v1/tasks") || text.includes("task"))
+    return "Task API";
+
+  if (text.includes("/v1/users") || text.includes("user"))
+    return "Users API";
+
+  if (
+    text.includes("403") ||
+    text.includes("unauthorized") ||
+    text.includes("forbidden")
+  )
+    return "Auth API";
+
+  if (
+    text.includes("timeout") ||
+    text.includes("timed out") ||
+    text.includes("locator")
+  )
+    return "UI";
+
+  if (
+    text.includes("400") ||
+    text.includes("validation") ||
+    text.includes("bad request")
+  )
+    return "Validation";
+
+  if (
+    text.includes("network") ||
+    text.includes("connection refused") ||
+    text.includes("econnrefused")
+  )
+    return "Network";
+
+  return "Unknown";
+}
+
+function groupFailuresByComponent(tests: any[]): Record<string, number> {
+  const result: Record<string, number> = {};
+
+  for (const test of tests) {
+    if (test.status !== "failed") continue;
+
+    const component = detectComponent(test);
+
+    result[component] = (result[component] ?? 0) + 1;
+  }
+
+  return result;
+}
+
+function buildExecutiveSummary(
+  input: NormalizedReport,
+  componentFailures: Record<string, number>
+): string {
+
+  const total = input.summary?.total ?? 0;
+  const passed = input.summary?.passed ?? 0;
+  const failed = input.summary?.failed ?? 0;
+  const skipped = input.summary?.skipped ?? 0;
+
+  const failureRatio = total > 0 ? ((failed / total) * 100).toFixed(1) : "0";
+
+  const topComponents = Object.entries(componentFailures)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([name, count]) => `${name} (${count})`)
+    .join(", ");
+
+  let text = "";
+
+  text += `${total} tests were executed in this run. `;
+  text += `${passed} passed, ${failed} failed, and ${skipped} were skipped. `;
+
+  if (failed > 0) {
+    text += `The failure rate is approximately ${failureRatio}%. `;
+  }
+
+  if (topComponents.length > 0) {
+    text += `Most failures are associated with the following components: ${topComponents}. `;
+  }
+
+  text += `Analysis is based strictly on Playwright report evidence.`;
+
+  return text.trim();
+}
+
+
+function detectFlakyTests(tests: any[]): FlakyCandidate[] {
+  const flaky: FlakyCandidate[] = [];
+
+  for (const test of tests) {
+    const retries = Number(test.retries ?? 0);
+    const status = String(test.status ?? "").toLowerCase();
+
+    // Case 1: Playwright explicitly marks test as flaky
+    if (status === "flaky") {
+      flaky.push({
+        testId: String(test.id ?? test.title ?? "unknown-test"),
+        reason: "Playwright marked this test as flaky",
+        evidence: [
+          `status=${status}`,
+          `retries=${retries}`,
+          test.title ?? ""
+        ].filter(Boolean),
+        confidence: 0.9,
+      });
+      continue;
+    }
+
+    // Case 2: Test passed after retries
+    if (status === "passed" && retries > 0) {
+      flaky.push({
+        testId: String(test.id ?? test.title ?? "unknown-test"),
+        reason: "Test passed after retry indicating intermittent behavior",
+        evidence: [
+          `status=${status}`,
+          `retries=${retries}`,
+          test.title ?? ""
+        ].filter(Boolean),
+        confidence: 0.8,
+      });
+      continue;
+    }
+
+    // Case 3: Failed but had retries (unstable)
+    if (status === "failed" && retries > 0) {
+      flaky.push({
+        testId: String(test.id ?? test.title ?? "unknown-test"),
+        reason: "Test failed after retries indicating unstable behavior",
+        evidence: [
+          `status=${status}`,
+          `retries=${retries}`,
+          test.title ?? ""
+        ].filter(Boolean),
+        confidence: 0.7,
+      });
+    }
+  }
+
+  return flaky;
+}
+
 
 /** Deterministic fallback if AI fails (quota exceeded, rate limit, etc.). */
 function buildDeterministicFallback(
@@ -816,6 +971,31 @@ export class DefaultAIAnalyzer implements AIAnalyzer {
 
       // 4) UI-aware action refinement (Mode B+++)
       result = applyUiActionHeuristics(result, input);
+
+      // ===== NEW ANALYSIS LAYER =====
+      const tests = Array.isArray(input.tests) ? input.tests : [];
+      const componentFailures = groupFailuresByComponent(tests);
+
+      const executiveSummary = buildExecutiveSummary(
+        input,
+        componentFailures
+      );
+
+      result.executiveSummary = executiveSummary;
+      result.componentFailures = componentFailures;
+
+      // Flaky detection (deterministic)
+      const heuristicFlaky = detectFlakyTests(tests);
+
+      // merge AI flaky + heuristic flaky
+      result.flakyCandidates = [
+        ...(result.flakyCandidates ?? []),
+        ...heuristicFlaky
+      ];
+
+
+      // Debug log (recommended)
+      console.log("[Analyzer] componentFailures:", componentFailures);  
 
       console.log(
         "[AI Analyzer] AI responded. rc=%d flaky=%d new=%d actions=%d",

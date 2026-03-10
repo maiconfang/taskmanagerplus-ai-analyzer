@@ -153,6 +153,17 @@ export function toHtmlReport(input: HtmlReportInput): string {
   const tests: any[] = Array.isArray(summary?.tests) ? summary.tests : [];
   const failureStats = classifyFailures(tests);
 
+  const slowestTests = [...tests]
+  .filter(t => typeof t.durationMs === "number")
+  .sort((a, b) => b.durationMs - a.durationMs)
+  .slice(0, 5);
+
+  const maxDuration = Math.max(...slowestTests.map(t => t.durationMs), 1);
+
+  function slowBar(ms: number) {
+    const size = Math.round((ms / maxDuration) * 20);
+    return "█".repeat(size);
+  }
 
 const maxFailure = Math.max(
   failureStats.timeout,
@@ -234,6 +245,24 @@ const failureDistribution = `
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
+  // Failure Insights
+  const uniqueErrors = errorCounts.size;
+
+  const mostFrequentErrorEntry =
+    [...errorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  const mostFrequentError = mostFrequentErrorEntry
+    ? mostFrequentErrorEntry[0]
+    : "None";
+
+  const mostFrequentErrorCount = mostFrequentErrorEntry
+    ? mostFrequentErrorEntry[1]
+    : 0;
+
+  const affectedTests = tests.filter(
+    t => t?.status === "failed" || t?.status === "timedOut"
+  ).length;
+
   const maxErrorCount = Math.max(...topErrors.map(e => e[1]), 1);
   function errorBar(n: number) {
     const size = Math.round((n / maxErrorCount) * 20);
@@ -248,7 +277,71 @@ const failureDistribution = `
       <div class="error-count">${count}</div>
     </div>
   `)
-  .join("");  
+  .join("");
+
+  const failureInsightsHtml = `
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-head">
+          <div class="title">Total Failures</div>
+        </div>
+        <div class="card-body mono">
+          ${failed}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="title">Unique Error Messages</div>
+        </div>
+        <div class="card-body mono">
+          ${uniqueErrors}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="title">Most Frequent Error</div>
+        </div>
+        <div class="card-body mono">
+          ${escapeHtml(mostFrequentError)}
+          <div class="small muted">Occurrences: ${mostFrequentErrorCount}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="title">Affected Tests</div>
+        </div>
+        <div class="card-body mono">
+          ${affectedTests}
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  const slowTestsHtml = slowestTests
+  .map(t => {
+    const ms = Number(t.durationMs ?? 0);
+
+    let warning = "";
+    if (ms > 60000) {
+      warning = "🔥 VERY SLOW ";
+    } else if (ms > 30000) {
+      warning = "⚠️ SLOW ";
+    }
+
+    return `
+      <div class="error-row">
+        <div class="error-message">${escapeHtml(t.title)}</div>
+        <div class="error-bar mono">${slowBar(ms)}</div>
+        <div class="error-count">${warning}${ms}&nbsp;ms</div>
+      </div>
+    `;
+  })
+  .join(""); 
 
   const testsRows = tests.slice(0, 20).map(t => {
     const st = String(t?.status ?? "");
@@ -263,6 +356,83 @@ const failureDistribution = `
       </tr>
     `;
   }).join("\n") || `<tr><td colspan="5" class="muted">No tests found.</td></tr>`;
+
+
+  const executiveSummary = aiResult?.executiveSummary ?? null;
+
+  const executiveSummaryHtml = executiveSummary
+    ? `
+  <section class="panel">
+    <h2>Executive Summary</h2>
+    <div class="content">
+      <p class="mono small">${escapeHtml(executiveSummary)}</p>
+    </div>
+  </section>
+  `
+    : "";
+
+
+  const componentFailures = aiResult?.componentFailures ?? {};
+  const componentEntries = Object.entries(componentFailures);
+
+  const componentFailuresHtml = componentEntries.length
+    ? `
+  <section class="panel">
+    <h2>Component Failure Distribution</h2>
+    <div class="content">
+      ${Object.entries(componentFailures)
+        .map(
+          ([component, count]) => `
+  <div class="error-row">
+    <div class="error-message">${escapeHtml(component)}</div>
+    <div class="error-bar mono">${"█".repeat(Math.min(Number(count), 20))}</div>
+    <div class="error-count">${count}</div>
+  </div>`
+        )
+        .join("")}
+    </div>
+  </section>
+  `
+    : "";  
+
+  const flakyCandidates: any[] = Array.isArray(aiResult?.flakyCandidates)
+  ? aiResult.flakyCandidates
+  : [];
+
+  const flakyHtml = flakyCandidates.length
+    ? `
+  <section class="panel">
+    <h2>Flaky Tests Detected</h2>
+    <div class="content">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th>Reason</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${flakyCandidates
+            .map(
+              f => `
+  <tr>
+    <td class="mono">${escapeHtml(f.testId ?? "")}</td>
+    <td>${escapeHtml(f.reason ?? "")}</td>
+    <td>${badge(String(f.confidence ?? ""), "warn")}</td>
+  </tr>`
+            )
+            .join("")}
+        </tbody>
+
+      </table>
+
+    </div>
+  </section>
+  `
+    : "";  
 
   const rootCauses: any[] = Array.isArray(aiResult?.rootCauses) ? aiResult.rootCauses : [];
   const rootCauseCards = rootCauses.slice(0, 6).map(rc => {
@@ -466,13 +636,6 @@ const failureDistribution = `
 
     .footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
 
-    .error-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
     .error-message {
       color: var(--text);
       font-size: 13px;
@@ -480,11 +643,14 @@ const failureDistribution = `
 
     .error-count {
       font-weight: 600;
+      white-space: nowrap;
+      text-align: right;
+      font-family: var(--mono);
     }
 
     .error-row {
       display: grid;
-      grid-template-columns: 1fr auto 40px;
+      grid-template-columns: 1fr auto 170px;
       gap: 10px;
       align-items: center;
       padding: 6px 0;
@@ -493,6 +659,8 @@ const failureDistribution = `
 
     .error-bar {
       opacity: 0.8;
+      width: 180px;
+      overflow: hidden;
     }
 
     @media (max-width: 920px) {
@@ -524,6 +692,10 @@ const failureDistribution = `
       ${renderKpi("Failure Rate", failureRateBadge)}
     </div>
 
+    ${executiveSummaryHtml}
+    ${componentFailuresHtml}
+    ${flakyHtml}
+
     <section class="panel">
       <h2>Failure Distribution</h2>
       <div class="content">
@@ -532,9 +704,23 @@ const failureDistribution = `
     </section>
 
     <section class="panel">
+      <h2>Failure Insights</h2>
+      <div class="content">
+        ${failureInsightsHtml}
+      </div>
+    </section>
+
+    <section class="panel">
       <h2>Top Error Messages</h2>
       <div class="content">
         ${topErrorsHtml || "<p>No errors detected.</p>"}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Slowest Tests</h2>
+      <div class="content">
+        ${slowTestsHtml || "<p>No duration data available.</p>"}
       </div>
     </section>
 

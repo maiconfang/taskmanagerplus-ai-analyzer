@@ -168,7 +168,7 @@ If you want to analyze a **different Playwright report** or use this analyzer as
 ```bash
 npm run analyze:real:snapshot "<path>/playwright-report.json"
 
-npm run analyze:real:snapshot "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json"
+npm run analyze:real:snapshot "C:\dev\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json"
 
 ```
 
@@ -317,8 +317,8 @@ with both the Playwright JSON report **and** trace artifacts:
 
 ```powershell
 node dist/main.js `
-  "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
-  --testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+  "C:\dev\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
+  --testResultsDir "C:\dev\workspace\taskmanagerplus-tests\ui-tests\test-results"
 ```
 
 This example helps when:
@@ -416,14 +416,14 @@ structure of this project and the test repository.
 
 ``` powershell
 npm run analyze:real:trace -- `
-"C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
---testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+"C:\dev\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
+--testResultsDir "C:\dev\workspace\taskmanagerplus-tests\ui-tests\test-results"
 ```
 
 If the line break causes issues, use the single-line version:
 
 ``` powershell
-npm run analyze:real:trace -- "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" --testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+npm run analyze:real:trace -- "C:\dev\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" --testResultsDir "C:\dev\workspace\taskmanagerplus-tests\ui-tests\test-results"
 ```
 
 This example is useful when: - Debugging locally - Validating artifact
@@ -478,8 +478,8 @@ After setting the key, run your normal command:
 
 ``` powershell
 npm run analyze:real:trace:openai -- `
-"C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
---testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+"C:\dev\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" `
+--testResultsDir "C:\dev\workspace\taskmanagerplus-tests\ui-tests\test-results"
 ```
 
 ---
@@ -489,7 +489,7 @@ npm run analyze:real:trace:openai -- `
 You can also run everything in one line:
 
 ``` powershell
-$env:OPENAI_API_KEY="YOUR_API_KEY_HERE"; npm run analyze:real:trace:openai -- "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" --testResultsDir "C:\Desenvolvimento\workspace\taskmanagerplus-tests\ui-tests\test-results"
+$env:OPENAI_API_KEY="YOUR_API_KEY_HERE"; npm run analyze:real:trace:openai -- "C:\dev\workspace\taskmanagerplus-tests\ui-tests\reports\ui\playwright-report.json" --testResultsDir "C:\dev\workspace\taskmanagerplus-tests\ui-tests\test-results"
 ```
 
 ---

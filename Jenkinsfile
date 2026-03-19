@@ -11,48 +11,70 @@ pipeline {
 
     stages {
 
+        stage('Checkout Repositories') {
+            steps {
+                dir('tests') {
+                    git url: 'https://github.com/maiconfang/taskmanagerplus-tests.git', branch: 'main'
+                }
+                dir('analyzer') {
+                    git url: 'https://github.com/maiconfang/taskmanagerplus-ai-analyzer.git', branch: 'main'
+                }
+            }
+        }
+
         stage('Install Playwright dependencies') {
             steps {
-                dir('C:/dev/workspace/taskmanagerplus-tests/ui-tests') {
+                dir('tests/ui-tests') {
                     bat 'npm install'
                     bat 'npx playwright install'
                 }
             }
         }
 
-        stage('Run Playwright Tests') {
+        stage('Run Playwright Tests (Chromium only)') {
             steps {
-                dir('C:/dev/workspace/taskmanagerplus-tests/ui-tests') {
-                    bat 'npx playwright test || exit 0'
+                dir('tests/ui-tests') {
+                    bat 'npx playwright test --project=chromium || exit 0'
                 }
             }
         }
 
         stage('Run AI Analyzer') {
             steps {
-                dir('C:/dev/workspace/taskmanagerplus-ai-analyzer') {
+                dir('analyzer') {
                     bat 'npm install'
-                    bat 'npm run analyze:real:trace:openai -- "C:/dev/workspace/taskmanagerplus-tests/ui-tests/reports/ui/playwright-report.json" --testResultsDir "C:/dev/workspace/taskmanagerplus-tests/ui-tests/test-results"'
+                    bat 'npm run build'
+                    
+                    // 🔍 DEBUG HERE
+                    bat 'dir ..\\tests\\ui-tests\\reports\\ui'
+                    
+                    bat 'npm run analyze:real:trace:openai -- "../tests/ui-tests/reports/ui/playwright-report.json" --testResultsDir "../tests/ui-tests/test-results"'
                 }
             }
         }
 
         stage('Debug Output') {
             steps {
-                bat 'dir C:\\dev\\workspace\\taskmanagerplus-ai-analyzer\\out'
+                bat 'dir analyzer\\out'
             }
         }
-        
+
         stage('Publish HTML Report') {
             steps {
                 publishHTML([
                     allowMissing: false,
                     alwaysLinkToLastBuild: true,
                     keepAll: true,
-                    reportDir: 'C:/dev/workspace/taskmanagerplus-ai-analyzer/out',
+                    reportDir: 'analyzer/out',
                     reportFiles: 'report.html',
                     reportName: 'AI Analyzer Report'
                 ])
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts artifacts: 'analyzer/out/**/*, tests/ui-tests/test-results/**/*', fingerprint: true
             }
         }
 

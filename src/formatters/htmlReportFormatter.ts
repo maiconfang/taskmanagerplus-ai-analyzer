@@ -84,6 +84,7 @@ export interface HtmlReportInput {
   aiResult?: any;
   playwrightReport: any;
   artifacts?: TestArtifacts[];
+  executionContext?: any; // NEW
 }
 
 function classifyFailures(tests: any[]) {
@@ -118,7 +119,9 @@ function classifyFailures(tests: any[]) {
 
 
 export function toHtmlReport(input: HtmlReportInput): string {
-  const { summary, aiResult, playwrightReport, artifacts } = input;
+  const { summary, aiResult, playwrightReport, artifacts, executionContext } = input;
+
+  const exec = executionContext ?? aiResult?.executionContext ?? {};
 
   const primary = pickPrimaryTest(summary);
   const primaryTitle = primary?.title;
@@ -504,6 +507,22 @@ const failureDistribution = `
     timeZoneName: "short"
   });
 
+const executionContextHtml =
+  (exec.buildNumber || exec.branch || exec.environment === "ci")
+    ? `
+  <section class="panel">
+    <h2>CI / Execution Context</h2>
+    <div class="content">
+      <div><strong>Environment:</strong> ${escapeHtml(exec.environment ?? "local")}</div>
+      <div><strong>Build:</strong> ${escapeHtml(exec.buildNumber ?? "-")}</div>
+      <div><strong>Branch:</strong> ${escapeHtml(exec.branch ?? "-")}</div>
+      <div><strong>Timestamp:</strong> ${escapeHtml(exec.timestamp ?? "-")}</div>
+      ${exec.buildUrl ? `<div><strong>Build URL:</strong> <a href="${exec.buildUrl}" target="_blank">Open</a></div>` : ""}
+    </div>
+  </section>
+  `
+    : "";
+
   return `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -704,6 +723,7 @@ const failureDistribution = `
     ${executiveSummaryHtml}
     ${componentFailuresHtml}
     ${flakyHtml}
+    ${executionContextHtml}
 
     <section class="panel">
       <h2>Failure Distribution</h2>
@@ -733,7 +753,10 @@ const failureDistribution = `
       </div>
     </section>
 
+    
+
     <section class="grid">
+    
       <div class="panel">
         <h2>Primary Failure</h2>
         <div class="content">

@@ -20,5 +20,8 @@ generate(prompt: string, options?: LLMGenerateOptions): Promise<string>;
 
 
 export interface AIAnalyzer {
-analyze(input: NormalizedReport): Promise<AIAnalysisResult>;
+analyze(
+  input: NormalizedReport,
+  context?: any
+): Promise<AIAnalysisResult>;
 }

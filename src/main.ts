@@ -135,6 +135,14 @@ async function main() {
     console.log("[Main] No --testResultsDir provided. Trace/screenshot evidence will be skipped.");
   }
 
+   const context = {
+      buildNumber: process.env.BUILD_NUMBER,
+      branch: process.env.GIT_BRANCH,
+      environment: process.env.JENKINS_URL ? "ci" : "local",
+      timestamp: new Date().toISOString(),
+      buildUrl: process.env.BUILD_URL
+  };
+
   // 5) Run AI Analyzer (Item 2). Never break Item 1 outputs.
   try {
     const ai = createAIAnalyzer(); // provider comes from env (AI_PROVIDER)
@@ -148,7 +156,7 @@ async function main() {
       };
     }
 
-    const aiResult = await ai.analyze(normalizedForAI);
+    const aiResult = await ai.analyze(normalizedForAI, context);
 
     await fs.writeFile(
       resolve(outDir, "ai-analysis.json"),
@@ -162,7 +170,13 @@ async function main() {
     console.log(" - out/ai-analysis.json");
 
     // 6) HTML Report (always portfolio-friendly)
-    const html = toHtmlReport({ summary, aiResult, playwrightReport: report, artifacts: collectedArtifacts });
+    const html = toHtmlReport({
+      summary,
+      aiResult,
+      playwrightReport: report,
+      artifacts: collectedArtifacts,
+      executionContext: context
+    });
     await fs.writeFile(resolve(outDir, "report.html"), html, "utf-8");
     console.log(" - out/report.html");
   } catch (err) {
@@ -172,7 +186,13 @@ async function main() {
     console.log(" - out/summary.md");
 
     // 6) HTML Report (still useful without AI)
-    const html = toHtmlReport({ summary, aiResult: undefined, playwrightReport: report, artifacts: collectedArtifacts });
+    const html = toHtmlReport({
+      summary,
+      aiResult: undefined,
+      playwrightReport: report,
+      artifacts: collectedArtifacts,
+      executionContext: context
+    });
     await fs.writeFile(resolve(outDir, "report.html"), html, "utf-8");
     console.log(" - out/report.html");
   }

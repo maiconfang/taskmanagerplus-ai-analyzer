@@ -6,6 +6,15 @@ import type { AIAnalyzer, LLMProvider } from "./ai.types.js";
 import type { NormalizedReport } from "../../types/analyzer.js";
 import { classifyFailure } from "../failureClassifier.js";
 
+
+export type ExecutionContext = {
+  buildNumber?: string;
+  branch?: string;
+  environment?: "local" | "ci";
+  timestamp?: string;
+  buildUrl?: string;
+};
+
 // -----------------------------
 // B++++ Helpers (Artifacts)
 // -----------------------------
@@ -929,7 +938,7 @@ function applyUiActionHeuristics(result: AIAnalysisResult, input: NormalizedRepo
 export class DefaultAIAnalyzer implements AIAnalyzer {
   constructor(private provider: LLMProvider) { }
 
-  async analyze(input: NormalizedReport): Promise<AIAnalysisResult> {
+  async analyze(input: NormalizedReport, context?: ExecutionContext): Promise<AIAnalysisResult> {
     const payload = JSON.stringify(input);
     const prompt = rootCausePrompt(payload);
 
@@ -1005,13 +1014,21 @@ export class DefaultAIAnalyzer implements AIAnalyzer {
         result.actions.length
       );
 
+      (result as any).executionContext = context ?? {
+        environment: "local",
+        timestamp: new Date().toISOString()
+      };
+
       return result;
     } catch (err: any) {
       const reason = isQuotaOrRateLimitError(err)
         ? "insufficient_quota_or_rate_limit"
         : `ai_error_${String(err?.code || "unknown")}`;
       console.error("[AI Analyzer] Error caught, using deterministic fallback. reason=", reason, "message=", err?.message || String(err));
-      return buildDeterministicFallback(input, reason);
+      const fallback = buildDeterministicFallback(input, reason);
+      (fallback as any).executionContext = context;
+      return fallback;
     }
+    
   }
 }

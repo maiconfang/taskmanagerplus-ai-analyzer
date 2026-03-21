@@ -42,13 +42,29 @@ pipeline {
         stage('Run AI Analyzer') {
             steps {
                 dir('analyzer') {
+        
                     bat 'npm install'
                     bat 'npm run build'
-                    
-                    // 🔍 DEBUG HERE
+        
+                    // 🔍 DEBUG - verifica se o caminho do report existe
                     bat 'dir ..\\tests\\ui-tests\\reports\\ui'
-                    
-                    bat 'npm run analyze:real:trace:openai -- "../tests/ui-tests/reports/ui/playwright-report.json" --testResultsDir "../tests/ui-tests/test-results"'
+        
+                    withEnv([
+                        "BUILD_NUMBER=${env.BUILD_NUMBER}",
+                        "GIT_BRANCH=main",
+                        "BUILD_URL=${env.BUILD_URL}",
+                        "JENKINS_URL=${env.JENKINS_URL}"
+                    ]) {
+        
+                        // 👇 DEBUG AQUI
+                        bat 'echo BUILD_NUMBER=%BUILD_NUMBER%'
+                        bat 'echo GIT_BRANCH=%GIT_BRANCH%'
+                        bat 'echo BUILD_URL=%BUILD_URL%'
+                        bat 'echo JENKINS_URL=%JENKINS_URL%'
+        
+                        // 👇 execução do analyzer
+                        bat 'npm run analyze:real:trace:openai -- "../tests/ui-tests/reports/ui/playwright-report.json" --testResultsDir "../tests/ui-tests/test-results"'
+                    }
                 }
             }
         }
